@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c1f26" />
+      <stop offset="100%" stop-color="#0b0c0f" />
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06" />
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg)" stroke="url(#rim)" stroke-width="8" />
+  <!-- Subtle dot-matrix grid -->
+  <g fill="#ffffff" fill-opacity="0.12">
+    <circle cx="116" cy="116" r="5" /><circle cx="164" cy="116" r="5" /><circle cx="212" cy="116" r="5" />
+    <circle cx="300" cy="116" r="5" /><circle cx="348" cy="116" r="5" /><circle cx="396" cy="116" r="5" />
+    <circle cx="116" cy="396" r="5" /><circle cx="164" cy="396" r="5" /><circle cx="212" cy="396" r="5" />
+    <circle cx="300" cy="396" r="5" /><circle cx="348" cy="396" r="5" /><circle cx="396" cy="396" r="5" />
+  </g>
+  <!-- 4 Suite App Modules -->
+  <rect x="128" y="128" width="112" height="112" rx="30" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.24" stroke-width="4" />
+  <rect x="272" y="128" width="112" height="112" rx="30" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.24" stroke-width="4" />
+  <rect x="128" y="272" width="112" height="112" rx="30" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.24" stroke-width="4" />
+  <rect x="272" y="272" width="112" height="112" rx="30" fill="#d71921" />
+  <!-- Minimalist icons inside each module -->
+  <!-- Top-left: Clock dot -->
+  <circle cx="184" cy="184" r="24" fill="none" stroke="#f6f7f9" stroke-width="6" />
+  <line x1="184" y1="184" x2="184" y2="170" stroke="#f6f7f9" stroke-width="6" stroke-linecap="round" />
+  <line x1="184" y1="184" x2="196" y2="184" stroke="#d71921" stroke-width="6" stroke-linecap="round" />
+  <!-- Top-right: Notch pill -->
+  <rect x="298" y="172" width="60" height="24" rx="12" fill="#f6f7f9" />
+  <circle cx="344" cy="184" r="5" fill="#d71921" />
+  <!-- Bottom-left: Notes lines -->
+  <line x1="158" y1="312" x2="210" y2="312" stroke="#f6f7f9" stroke-width="6" stroke-linecap="round" />
+  <line x1="158" y1="328" x2="210" y2="328" stroke="#f6f7f9" stroke-opacity="0.7" stroke-width="6" stroke-linecap="round" />
+  <line x1="158" y1="344" x2="192" y2="344" stroke="#f6f7f9" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round" />
+  <!-- Bottom-right: Download / Suite arrow on red tile -->
+  <path d="M328 302 L328 346 M308 328 L328 348 L348 328" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
