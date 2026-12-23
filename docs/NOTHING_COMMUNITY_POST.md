@@ -34,7 +34,7 @@ Until now, if you wanted to try them all, you had to visit four different GitHub
 - **Nothing OS 5.0 Aesthetic**: Native Windows Acrylic frosted glass with **Dark Glass** & **Light Glass** themes and bilingual **EN / ES** UI.
 
 ### Download & Source Code (100% Open Source)
-- **GitHub Repository & Releases**: `https://github.com/angelvear/nothing-suite-installer`
+- **GitHub Repository & Releases**: `https://github.com/angelvear/suite-installer`
 - Available as a lightweight Windows installer (`Nothing OS 5.0 Suite_1.0.0_x64-setup.exe` ~3 MB or `.msi`).
 
 I’d love to hear your feedback! What other Nothing OS-inspired Windows widgets or utilities would you like to see added to the suite next? 🔴⚪
@@ -75,7 +75,7 @@ Hasta ahora había que ir repositorio por repositorio descargando cada instalado
 - **Estética Nothing OS 5.0**: transparencia Acrylic real, temas **Dark Glass** y **Light Glass**, e interfaz bilingüe **ES / EN**.
 
 ### Descarga y código fuente (100% Open Source)
-- **Repositorio y Releases en GitHub**: `https://github.com/angelvear/nothing-suite-installer`
+- **Repositorio y Releases en GitHub**: `https://github.com/angelvear/suite-installer`
 - Disponible como instalador ligero para Windows (`Nothing OS 5.0 Suite_1.0.0_x64-setup.exe`, ~3 MB, o `.msi`).
 
 ¡Cualquier feedback o idea para la próxima app de la suite es más que bienvenida! 🔴⚪

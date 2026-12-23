@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#english">🇬🇧 English</a> ·
   <a href="#español">🇪🇸 Español</a> ·
-  <a href="https://github.com/angelvear/nothing-suite-installer/releases">⬇️ Download Release</a>
+  <a href="https://github.com/angelvear/suite-installer/releases">⬇️ Download Release</a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@
 
 ### Download & Installation
 
-1. Go to the [Releases](https://github.com/angelvear/nothing-suite-installer/releases) page.
+1. Go to the [Releases](https://github.com/angelvear/suite-installer/releases) page.
 2. Download `Nothing OS 5.0 Suite_1.0.0_x64-setup.exe` (NSIS installer), `.msi`, or the portable `.exe`.
 3. Open **Nothing OS 5.0 Suite**, pick the apps you want, and click **Install / Update**.
 
@@ -103,7 +103,7 @@ npm run tauri build
 
 ### Descarga e instalación
 
-1. Entra en la sección de [Releases](https://github.com/angelvear/nothing-suite-installer/releases).
+1. Entra en la sección de [Releases](https://github.com/angelvear/suite-installer/releases).
 2. Descarga `Nothing OS 5.0 Suite_1.0.0_x64-setup.exe` (o el `.msi`).
 3. Abre **Nothing OS 5.0 Suite**, marca las apps que quieras y pulsa **Instalar / actualizar**.
 
