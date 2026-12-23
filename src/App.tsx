@@ -4,12 +4,15 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ArrowUpCircle,
+  Bot,
   Check,
   Clock,
   Download,
   ExternalLink,
   FileText,
+  HardDrive,
   Languages,
+  Layers,
   Loader2,
   Maximize2,
   Minus,
@@ -23,7 +26,16 @@ import {
   X,
 } from "lucide-react";
 import { formatBytes, getCopy } from "./i18n";
-import { AppStatus, Language, ProgressEvent, ThemeMode } from "./types";
+import {
+  AppStatus,
+  BootcStatus,
+  Language,
+  OrcaStatus,
+  PlatformInfo,
+  PlasmoidStatus,
+  ProgressEvent,
+  ThemeMode,
+} from "./types";
 
 const isTauriRuntime = () =>
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -43,10 +55,25 @@ function AppIcon({ id }: { id: string }) {
   }
 }
 
+function shortDigest(digest: string | null): string | null {
+  if (!digest) return null;
+  if (digest.startsWith("sha256:") && digest.length > 19) {
+    return `${digest.slice(0, 19)}…`;
+  }
+  return digest.length > 18 ? `${digest.slice(0, 18)}…` : digest;
+}
+
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [lang, setLang] = useState<Language>("es");
+  const [platform, setPlatform] = useState<PlatformInfo | null>(null);
   const [apps, setApps] = useState<AppStatus[]>([]);
+  const [plasmoids, setPlasmoids] = useState<PlasmoidStatus[]>([]);
+  const [bootcStatus, setBootcStatus] = useState<BootcStatus | null>(null);
+  const [orcaStatus, setOrcaStatus] = useState<OrcaStatus | null>(null);
+  const [hubError, setHubError] = useState<string | null>(null);
+  const [togglingPlasmoid, setTogglingPlasmoid] = useState<string | null>(null);
+  const [launchingOrca, setLaunchingOrca] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -61,6 +88,7 @@ export default function App() {
   );
 
   const t = useMemo(() => getCopy(lang), [lang]);
+  const isLinuxHub = Boolean(platform?.isLinuxHub);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -70,33 +98,62 @@ export default function App() {
     );
   }, [theme]);
 
-  const loadSuite = useCallback(async (isInitial = false) => {
-    if (isInitial) {
-      setLoading(true);
-    } else {
-      setRefreshing(true);
-    }
+  const loadLinuxHubState = useCallback(async () => {
     try {
-      const data = await invoke<AppStatus[]>("get_suite_status");
-      setApps(data);
-      if (isInitial) {
-        // Pre-select apps that are not installed or have an update available
-        const autoSelect = data
-          .filter(
-            (a) =>
-              a.release?.downloadUrl &&
-              (!a.installed.installed || a.updateAvailable)
-          )
-          .map((a) => a.id);
-        setSelectedIds(autoSelect);
-      }
+      const [plasmoidList, bootc, orca] = await Promise.all([
+        invoke<PlasmoidStatus[]>("get_plasmoids_status").catch(() => []),
+        invoke<BootcStatus>("get_bootc_status").catch(() => null),
+        invoke<OrcaStatus>("get_orca_status").catch(() => null),
+      ]);
+      setPlasmoids(plasmoidList);
+      setBootcStatus(bootc);
+      setOrcaStatus(orca);
     } catch (err) {
-      console.error("Failed to fetch suite status:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      console.error("Failed to fetch Linux Hub state:", err);
     }
   }, []);
+
+  const loadSuite = useCallback(
+    async (isInitial = false) => {
+      if (isInitial) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+      try {
+        const info = await invoke<PlatformInfo>("get_platform_info").catch(
+          () => null
+        );
+        if (info) {
+          setPlatform(info);
+        }
+
+        const data = await invoke<AppStatus[]>("get_suite_status");
+        setApps(data);
+        if (isInitial) {
+          // Pre-select apps that are not installed or have an update available
+          const autoSelect = data
+            .filter(
+              (a) =>
+                a.release?.downloadUrl &&
+                (!a.installed.installed || a.updateAvailable)
+            )
+            .map((a) => a.id);
+          setSelectedIds(autoSelect);
+        }
+
+        if (info?.isLinuxHub) {
+          await loadLinuxHubState();
+        }
+      } catch (err) {
+        console.error("Failed to fetch suite status:", err);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [loadLinuxHubState]
+  );
 
   useEffect(() => {
     loadSuite(true);
@@ -270,11 +327,54 @@ export default function App() {
     }
   };
 
+  const handleTogglePlasmoid = async (item: PlasmoidStatus) => {
+    if (togglingPlasmoid) return;
+    setHubError(null);
+    setTogglingPlasmoid(item.id);
+    try {
+      const updated = await invoke<PlasmoidStatus>("toggle_plasmoid", {
+        plasmoidId: item.id,
+        enabled: !item.enabled,
+      });
+      setPlasmoids((prev) =>
+        prev.map((p) => (p.id === updated.id ? updated : p))
+      );
+    } catch (err) {
+      setHubError(typeof err === "string" ? err : String(err));
+    } finally {
+      setTogglingPlasmoid(null);
+    }
+  };
+
+  const handleLaunchOrca = async () => {
+    if (launchingOrca) return;
+    setHubError(null);
+    setLaunchingOrca(true);
+    try {
+      await invoke("launch_orca");
+    } catch (err) {
+      setHubError(typeof err === "string" ? err : String(err));
+    } finally {
+      setLaunchingOrca(false);
+    }
+  };
+
   const installedCount = apps.filter((a) => a.installed.installed).length;
   const updatesCount = apps.filter((a) => a.updateAvailable).length;
   const totalSelectedBytes = apps
     .filter((a) => selectedIds.includes(a.id))
     .reduce((acc, a) => acc + (a.release?.assetSizeBytes ?? 0), 0);
+
+  const platformBadgeLabel = useMemo(() => {
+    if (!platform) return null;
+    if (platform.isLinuxHub) {
+      const parts = ["LINUX"];
+      if (platform.desktopEnv) parts.push(platform.desktopEnv.toUpperCase());
+      if (platform.sessionType) parts.push(platform.sessionType.toUpperCase());
+      return parts.join(" · ");
+    }
+    return `${platform.os.toUpperCase()} · ${platform.arch.toUpperCase()}`;
+  }, [platform]);
 
   const minimizeWindow = () => isTauriRuntime() && getCurrentWindow().minimize();
   const toggleMaxWindow = () =>
@@ -289,7 +389,14 @@ export default function App() {
           <span className="brand-dot" />
           <span className="brand-title">{t.brandTitle}</span>
           <span className="brand-sep">/</span>
-          <span className="brand-sub">{t.brandSubtitle}</span>
+          <span className="brand-sub">
+            {isLinuxHub ? t.brandSubtitleLinux : t.brandSubtitle}
+          </span>
+          {platformBadgeLabel && (
+            <span className={`platform-pill ${isLinuxHub ? "linux" : ""}`}>
+              {platformBadgeLabel}
+            </span>
+          )}
         </div>
 
         <div className="titlebar-controls">
@@ -336,9 +443,13 @@ export default function App() {
       <main className="main-content">
         <section className="hero-panel">
           <div className="hero-copy">
-            <div className="hero-eyebrow">{t.heroEyebrow}</div>
+            <div className="hero-eyebrow">
+              {isLinuxHub ? t.heroEyebrowLinux : t.heroEyebrow}
+            </div>
             <h1 className="hero-title">{t.heroTitle}</h1>
-            <p className="hero-desc">{t.heroDesc}</p>
+            <p className="hero-desc">
+              {isLinuxHub ? t.heroDescLinux : t.heroDesc}
+            </p>
           </div>
           <div className="hero-stats">
             <div className="stat-pill">
@@ -357,7 +468,7 @@ export default function App() {
         {loading ? (
           <div className="loading-state">
             <Loader2 size={24} className="spin" />
-            <span>{t.loadingSuite}</span>
+            <span>{isLinuxHub ? t.loadingSuiteLinux : t.loadingSuite}</span>
           </div>
         ) : (
           <>
@@ -386,15 +497,17 @@ export default function App() {
                 </button>
               </div>
 
-              <label className="silent-toggle" title={t.silentModeHint}>
-                <input
-                  type="checkbox"
-                  checked={silentMode}
-                  disabled={busyQueue}
-                  onChange={(e) => setSilentMode(e.target.checked)}
-                />
-                <span>{t.silentMode}</span>
-              </label>
+              {(platform?.supportsSilentInstall ?? true) && (
+                <label className="silent-toggle" title={t.silentModeHint}>
+                  <input
+                    type="checkbox"
+                    checked={silentMode}
+                    disabled={busyQueue}
+                    onChange={(e) => setSilentMode(e.target.checked)}
+                  />
+                  <span>{t.silentMode}</span>
+                </label>
+              )}
             </div>
 
             <section className="apps-grid">
@@ -483,7 +596,10 @@ export default function App() {
                           <span>
                             {progress.stage === "downloading" &&
                               t.stageDownloading(progress.percent)}
-                            {progress.stage === "installing" && t.stageInstalling}
+                            {progress.stage === "installing" &&
+                              (isLinuxHub
+                                ? t.stageInstallingLinux
+                                : t.stageInstalling)}
                             {progress.stage === "uninstalling" &&
                               t.stageUninstalling}
                             {progress.stage === "done" && t.stageDone}
@@ -595,6 +711,155 @@ export default function App() {
                 );
               })}
             </section>
+
+            {isLinuxHub && (
+              <section className="linux-hub-section">
+                <div className="linux-hub-header">
+                  <span className="linux-hub-title">{t.linuxHubTitle}</span>
+                  {platform?.packageBackend && (
+                    <span className="version-chip">
+                      backend: {platform.packageBackend}
+                    </span>
+                  )}
+                </div>
+
+                {hubError && <div className="error-inline">{hubError}</div>}
+
+                <div className="linux-system-grid">
+                  {/* Bootc Atomic OS Status Card */}
+                  <div className="linux-sys-card">
+                    <div className="linux-sys-head">
+                      <span className="linux-sys-label">
+                        <HardDrive size={13} />
+                        <span>{t.bootcLabel}</span>
+                      </span>
+                      <span
+                        className={`status-badge ${
+                          bootcStatus?.available
+                            ? bootcStatus.stagedUpdate
+                              ? "update"
+                              : "installed"
+                            : ""
+                        }`}
+                      >
+                        {bootcStatus?.available
+                          ? bootcStatus.bootedTag ?? "booted"
+                          : t.bootcUnavailable}
+                      </span>
+                    </div>
+                    {bootcStatus?.available ? (
+                      <>
+                        <div className="linux-sys-detail">
+                          {bootcStatus.bootedImage ?? "—"}
+                          {bootcStatus.bootedDigest
+                            ? ` · ${shortDigest(bootcStatus.bootedDigest)}`
+                            : ""}
+                        </div>
+                        <div className="linux-sys-badges">
+                          {bootcStatus.stagedUpdate && (
+                            <span className="status-badge update">
+                              {t.bootcStagedUpdate}
+                            </span>
+                          )}
+                          {bootcStatus.rollbackAvailable && (
+                            <span className="version-chip">
+                              {t.bootcRollbackReady}
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="linux-sys-detail">
+                        {bootcStatus?.error ?? t.bootcUnavailable}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Orca Service & Launcher Card */}
+                  <div className="linux-sys-card">
+                    <div className="linux-sys-head">
+                      <span className="linux-sys-label">
+                        <Bot size={13} />
+                        <span>{t.orcaLabel}</span>
+                      </span>
+                      <span
+                        className={`status-badge ${
+                          orcaStatus?.serviceActive
+                            ? "installed"
+                            : orcaStatus?.available
+                              ? "update"
+                              : ""
+                        }`}
+                      >
+                        {orcaStatus?.serviceActive
+                          ? t.orcaActive
+                          : orcaStatus?.available
+                            ? t.orcaInactive
+                            : t.orcaUnavailable}
+                      </span>
+                    </div>
+                    <div className="linux-sys-detail">
+                      {orcaStatus?.binaryPath ??
+                        orcaStatus?.error ??
+                        orcaStatus?.serviceState ??
+                        t.orcaUnavailable}
+                    </div>
+                    <div className="linux-sys-badges">
+                      <button
+                        className="mini-btn primary"
+                        disabled={launchingOrca || !orcaStatus?.available}
+                        onClick={handleLaunchOrca}
+                      >
+                        <Play size={12} />
+                        <span>{t.orcaLaunch}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Plasma 6 QML Plasmoids Toggles */}
+                <div className="plasmoids-panel">
+                  <div className="plasmoids-head">
+                    <h3 className="plasmoids-title">
+                      <Layers size={13} style={{ marginRight: 6, verticalAlign: -2 }} />
+                      {t.plasmoidsTitle}
+                    </h3>
+                    <span className="plasmoids-sub">{t.plasmoidsSubtitle}</span>
+                  </div>
+
+                  <div className="plasmoids-grid">
+                    {plasmoids.map((item) => {
+                      const isToggling = togglingPlasmoid === item.id;
+                      return (
+                        <div key={item.id} className="plasmoid-card">
+                          <div className="plasmoid-info">
+                            <span className="plasmoid-name">{item.name}</span>
+                            <span className="plasmoid-meta" title={item.pluginId}>
+                              {item.installed
+                                ? item.enabled
+                                  ? t.plasmoidEnabled
+                                  : t.plasmoidDisabled
+                                : t.plasmoidNotInstalled}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={item.enabled}
+                            aria-label={`Toggle ${item.name}`}
+                            className={`switch-btn ${item.enabled ? "on" : ""}`}
+                            disabled={isToggling}
+                            onClick={() => handleTogglePlasmoid(item)}
+                          >
+                            <span className="switch-knob" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            )}
           </>
         )}
       </main>
@@ -602,8 +867,10 @@ export default function App() {
       {/* Bottom Action Dock */}
       <footer className="action-dock">
         <div className="dock-info">
-          <span className="dock-source">{t.footerSource}</span>
-          {selectedIds.length > 0 && (
+          <span className="dock-source">
+            {isLinuxHub ? t.footerSourceLinux : t.footerSource}
+          </span>
+          {selectedIds.length > 0 && totalSelectedBytes > 0 && (
             <span className="dock-size">
               {t.summaryDownloadSize(formatBytes(totalSelectedBytes))}
             </span>
