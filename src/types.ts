@@ -1,6 +1,16 @@
 export type Language = "es" | "en";
 export type ThemeMode = "dark" | "light";
 
+export interface PlatformInfo {
+  os: string;
+  arch: string;
+  isLinuxHub: boolean;
+  desktopEnv: string | null;
+  sessionType: string | null;
+  supportsSilentInstall: boolean;
+  packageBackend: string;
+}
+
 export interface InstalledInfo {
   installed: boolean;
   version: string | null;
@@ -18,7 +28,7 @@ export interface ReleaseInfo {
   assetName: string | null;
   downloadUrl: string | null;
   assetSizeBytes: number | null;
-  installerType: "nsis" | "msi" | null;
+  installerType: "nsis" | "msi" | "flatpak" | "os-suite" | "rpm" | null;
 }
 
 export interface AppStatus {
@@ -40,4 +50,38 @@ export interface ProgressEvent {
   downloadedBytes: number | null;
   totalBytes: number | null;
   message: string | null;
+}
+
+export interface PlasmoidStatus {
+  id: string;
+  pluginId: string;
+  name: string;
+  description: string;
+  installed: boolean;
+  enabled: boolean;
+  containmentId: string | null;
+  appletId: string | null;
+  message: string | null;
+}
+
+export interface BootcStatus {
+  available: boolean;
+  bootedImage: string | null;
+  bootedTag: string | null;
+  bootedDigest: string | null;
+  bootedVersion: string | null;
+  stagedUpdate: boolean;
+  stagedImage: string | null;
+  stagedDigest: string | null;
+  rollbackAvailable: boolean;
+  rollbackImage: string | null;
+  error: string | null;
+}
+
+export interface OrcaStatus {
+  available: boolean;
+  binaryPath: string | null;
+  serviceState: string;
+  serviceActive: boolean;
+  error: string | null;
 }

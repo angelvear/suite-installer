@@ -1,0 +1,22 @@
+# KDE Plasma 6 / KWin 6 Window Rule for Nothing OS 5.0 Suite Hub
+# Import via: System Settings -> Window Management -> Window Rules -> Import
+# Or deploy into Fedora Atomic / KDE Plasma 6 image defaults alongside KWin Blur.
+
+[1]
+Description=Nothing OS 5.0 Suite — KWin 6 Frosted Glass & Blur
+desktopfile=com.angelvear.nothing-suite-installer
+desktopfilematch=1
+wmclass=nothing-suite-installer|com.angelvear.nothing-suite-installer
+wmclasscomplete=false
+wmclassmatch=3
+types=1
+noborder=true
+noborderrule=3
+opacityactive=96
+opacityactiverule=3
+opacityinactive=92
+opacityinactiverule=3
+
+[General]
+count=1
+rules=1
